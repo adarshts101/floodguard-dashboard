@@ -1,75 +1,65 @@
-<img width="1919" height="919" alt="image" src="https://github.com/user-attachments/assets/5b9e3ba9-bc41-4c5f-a4d9-c66ae5ac3ddf" />
-<img width="1919" height="963" alt="image" src="https://github.com/user-attachments/assets/9facac91-731c-4ac8-ada6-582016b63368" />
+# FloodGuard dashboard
 
+Monitor an ESP32 flood sensor from a browser. The React dashboard displays the distance to the water surface, a raw water sensor reading, the device’s alert and a location marker. A separate log lists messages from Firebase Realtime Database.
 
-# Getting Started with Create React App
+**Prototype limitation** — The map defaults to Thrissur when coordinates are missing. An unknown alert can appear green, and the interface doesn’t verify that readings are recent. Do not rely on this prototype for emergency decisions.
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+## Screenshots
 
-## Available Scripts
+<img width="1919" height="919" alt="FloodGuard dashboard screenshot 1" src="https://github.com/user-attachments/assets/5b9e3ba9-bc41-4c5f-a4d9-c66ae5ac3ddf" />
 
-In the project directory, you can run:
+<img width="1919" height="963" alt="FloodGuard dashboard screenshot 2" src="https://github.com/user-attachments/assets/9facac91-731c-4ac8-ada6-582016b63368" />
 
-### `npm start`
+## Data flow
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+```mermaid
+flowchart TD
+    A[Ultrasonic sensor] --> C[ESP32]
+    B[Water sensor] --> C
+    C --> D[Firebase Realtime Database]
+    D --> E[Reading and alert cards]
+    D --> F[Leaflet map]
+    D --> G[Event log]
+```
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+The device supplies the alert. The dashboard displays it without calculating flood thresholds. For a fixed sensor mounted above water, a smaller distance generally means a higher water level. The raw water reading depends on sensor calibration.
 
-### `npm test`
+## Run locally
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Install Git and Node.js with npm. Run these commands from a terminal.
 
-### `npm run build`
+```bash
+git clone https://github.com/adarshts101/floodguard-dashboard.git
+cd floodguard-dashboard
+npm ci
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Before starting, point the web configuration in [src/firebase.js](src/firebase.js) at your own Firebase development project, including its Realtime Database URL. Use a test database with appropriate read permissions. Keep private keys out of the client and leave production data untouched.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Run `npm start` from the repository root. Open [localhost on port 3000](http://localhost:3000) or the URL printed in the terminal. Use `npm run build` for a production build.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Try it without hardware
 
-### `npm run eject`
+Create a node named `FloodGuard` in an isolated test database. Use the following synthetic object as its value.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```json
+{
+  "alert": "Warning",
+  "distance": 18,
+  "waterValue": 420,
+  "location": { "lat": 10.53, "lng": 76.21 },
+  "logs": {
+    "demo1": { "message": "Test reading received" }
+  }
+}
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Check for **18 cm**, **420**, a yellow marker and the test message. Change only `alert` to `Flood Detected` and check that the marker turns red. These values illustrate the interface and do not define detection thresholds.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## Where to look in the code
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
-
+| Component | Data and behavior |
+| --- | --- |
+| [Dashboard](src/components/Dashboard.js) | Reads `FloodGuard` and styles alert text using case-sensitive matches for `Flood`, `Warning` and `Safe`. |
+| [MapView](src/components/MapView.js) | Uses numeric `location.lat` and `location.lng` with OpenStreetMap tiles. |
+| [Logs](src/components/Logs.js) | Reads `FloodGuard/logs` and displays each child’s `message`. |
