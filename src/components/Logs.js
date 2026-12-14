@@ -8,13 +8,13 @@ function Logs() {
 
   useEffect(() => {
     const logRef = ref(db, "FloodGuard/logs");
-    onValue(logRef, (snapshot) => {
+    return onValue(logRef, (snapshot) => {
       if (snapshot.exists()) {
-        setLogs(Object.values(snapshot.val()));
+        setLogs(Object.values(snapshot.val()).filter(log => typeof log?.message === "string"));
       } else {
         setLogs([]);
       }
-    });
+    }, () => setLogs([]));
   }, []);
 
   return (

@@ -2,7 +2,7 @@
 
 Monitor an ESP32 flood sensor from a browser. The React dashboard displays the distance to the water surface, a raw water sensor reading, the device’s alert and a location marker. A separate log lists messages from Firebase Realtime Database.
 
-**Prototype limitation** — The map defaults to Thrissur when coordinates are missing. An unknown alert can appear green, and the interface doesn’t verify that readings are recent. Do not rely on this prototype for emergency decisions.
+**Prototype limitation** — The map requires valid numeric coordinates and a recognized alert. The interface does not verify that readings are recent. Do not rely on this prototype for emergency decisions.
 
 ## Screenshots
 
@@ -36,7 +36,7 @@ npm ci
 
 Before starting, point the web configuration in [src/firebase.js](src/firebase.js) at your own Firebase development project, including its Realtime Database URL. Use a test database with appropriate read permissions. Keep private keys out of the client and leave production data untouched.
 
-Run `npm start` from the repository root. Open [localhost on port 3000](http://localhost:3000) or the URL printed in the terminal. Use `npm run build` for a production build.
+Run `npm start` from the repository root. Open [localhost on port 3000](http://localhost:3000) or the URL printed in the terminal. Run `npm test -- --watchAll=false reading.test.js` to check alert handling and coordinate validation. Use `npm run build` for a production build.
 
 ## Try it without hardware
 
@@ -60,6 +60,6 @@ Check for **18 cm**, **420**, a yellow marker and the test message. Change only 
 
 | Component | Data and behavior |
 | --- | --- |
-| [Dashboard](src/components/Dashboard.js) | Reads `FloodGuard` and styles alert text using case-sensitive matches for `Flood`, `Warning` and `Safe`. |
+| [Dashboard](src/components/Dashboard.js) | Reads `FloodGuard` and styles alert text using [shared alert rules](src/components/reading.js). Labels are trimmed and matched without regard to case. Only `Safe`, `Warning`, `Flood` and `Flood Detected` produce colored markers. |
 | [MapView](src/components/MapView.js) | Uses numeric `location.lat` and `location.lng` with OpenStreetMap tiles. |
 | [Logs](src/components/Logs.js) | Reads `FloodGuard/logs` and displays each child’s `message`. |

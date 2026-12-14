@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { ref, onValue } from "firebase/database";
-import { db } from "../firebase";
+import { validLocation } from "./reading";
 
 // Custom marker icons
 const icons = {
@@ -21,31 +20,18 @@ const icons = {
   }),
 };
 
-function MapView() {
-  const [location, setLocation] = useState({ lat: 10.5276, lng: 76.2144 }); // Default: Thrissur
-  const [alert, setAlert] = useState("Loading...");
-
-  useEffect(() => {
-    const dataRef = ref(db, "FloodGuard");
-    onValue(dataRef, (snapshot) => {
-      if (snapshot.exists()) {
-        const data = snapshot.val();
-        setLocation(data.location || { lat: 10.5276, lng: 76.2144 });
-        setAlert(data.alert || "Unknown");
-      }
-    });
-  }, []);
-
-  // Choose marker color
-  const getIcon = () => {
-    if (alert.includes("Flood")) return icons.danger;
-    if (alert.includes("Warning")) return icons.warning;
-    return icons.safe;
-  };
+function MapView({ location, level, alert }) {
+  if (!validLocation(location)) {
+    return <p role="status">Map unavailable. Waiting for valid sensor coordinates.</p>;
+  }
+  if (!icons[level]) {
+    return <p role="status">Marker hidden until the sensor reports a recognized status.</p>;
+  }
 
   return (
     <div style={{ height: "400px", marginTop: "20px" }}>
       <MapContainer
+        key={[location.lat, location.lng].join(",")}
         center={[location.lat, location.lng]}
         zoom={14}
         style={{ height: "100%", width: "100%" }}
@@ -54,9 +40,9 @@ function MapView() {
           attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <Marker position={[location.lat, location.lng]} icon={getIcon()}>
+        <Marker position={[location.lat, location.lng]} icon={icons[level]}>
           <Popup>
-            📍 Flood Location <br />
+            📍 Sensor location <br />
             Status: {alert} <br />
             Lat: {location.lat}, Lng: {location.lng}
           </Popup>

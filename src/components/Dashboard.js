@@ -2,7 +2,8 @@
 import React, { useEffect, useState } from "react";
 import { ref, onValue } from "firebase/database";
 import { db } from "../firebase";
-import MapView from "./MapView"; // 👈 add map component
+import MapView from "./MapView";
+import { alertLevel } from "./reading";
 import "./Dashboard.css";
 
 function Dashboard() {
@@ -10,22 +11,25 @@ function Dashboard() {
 
   useEffect(() => {
     const dataRef = ref(db, "FloodGuard");
-    onValue(dataRef, (snapshot) => {
+    return onValue(dataRef, (snapshot) => {
       if (snapshot.exists()) {
-        setData(snapshot.val());
+        const reading = snapshot.val();
+        setData({
+          alert: typeof reading.alert === "string" && reading.alert.trim()
+            ? reading.alert.trim() : "Unknown",
+          distance: typeof reading.distance === "number" || typeof reading.distance === "string"
+            ? reading.distance : "-",
+          waterValue: typeof reading.waterValue === "number" || typeof reading.waterValue === "string"
+            ? reading.waterValue : "-",
+          location: reading.location,
+        });
       } else {
         setData({ alert: "No data", distance: "-", waterValue: "-" });
       }
-    });
+    }, () => setData({ alert: "Read failed", distance: "-", waterValue: "-" }));
   }, []);
 
-  // Alert color logic
-  const getAlertClass = (alert) => {
-    if (alert.includes("Flood")) return "alert-danger";
-    if (alert.includes("Warning")) return "alert-warning";
-    if (alert.includes("Safe")) return "alert-safe";
-    return "alert-neutral";
-  };
+  const level = alertLevel(data.alert);
 
   return (
     <div className="dashboard">
@@ -47,14 +51,14 @@ function Dashboard() {
         </div>
 
         {/* Status Card */}
-        <div className={`card status ${getAlertClass(data.alert)}`}>
+        <div className={`card status alert-${level}`}>
           <h2>🚨 Status</h2>
-          <p>{data.alert}</p>
+          <p role="status">{data.alert}</p>
         </div>
       </div>
 
       {/* Map View */}
-      <MapView />
+      <MapView location={data.location} level={level} alert={data.alert} />
 
       <footer>⚡ ESP32 + Firebase + React + GPS</footer>
     </div>
